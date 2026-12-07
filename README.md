@@ -42,6 +42,8 @@ slots; catalog additions/removals can reassign them):
 
 **Chat and transcript**
 
+- [Computer use on macOS](docs/computer-use.md) is bundled with Orbit and off by default: enable it in **Settings → Permissions → Computer use**, grant the macOS permissions it needs, then choose **+ → Start a computer-use task…** in a local chat to review a window, inspect or press a labeled button, or save a short silent recording. You choose the target each time.
+
 - Chat-style agent sessions — composer with model selection, thinking effort, follow-up queueing, mid-run steering, cancel, and streaming replies
 - The idle send control expands to name its action when a draft is ready; Reduce Motion shows the final state immediately.
 - Tooltips and update-notice actions use subtle transitions that respect Reduce Motion.
@@ -165,7 +167,7 @@ Settings → **Git Accounts** inspects local Git author settings, generic and ho
 - With a full-window wallpaper, every page (Git, Usage, Files, Worktrees, the expanded terminal) and the Review / Explorer / session-details docks are frosted glass cards over the picture, with sticky diff headers frosting the code beneath them
 - Tool-call, thought and delegation cards, code blocks and Mermaid diagrams in answers, and the Review / Explorer / session-details docks share one **inspector glass** material: frosted over a wallpaper, and in dark palettes over the bare workbench too, with a contrast-floored tint, no outline, a recessed code well and a quiet lift on an open tool or delegation card (light palettes, Reduce Transparency and Increase Contrast keep opaque cards)
 - System follows OS appearance changes live; new installations use System, while existing theme choices are preserved. A palette changes colour, never geometry
-- With no wallpaper set, the new-task page carries a living ordered-dither field with the app monogram screened into it: it follows the palette, drifts slowly enough to breathe instead of strobe, and freezes under Reduce Motion
+- With no wallpaper set, the new-task page shows a static ordered-dither field by default. Choose **Full** in the motion settings to animate the field while Orbit is in the foreground.
 - No telemetry: no analytics client, no identifier, and no queue (see [PRIVACY.md](PRIVACY.md))
 
 **Native**

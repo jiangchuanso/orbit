@@ -332,6 +332,17 @@ hairlines: in every palette `border_subtle` sits at 1.06:1 or better off
 `surface_elevated` (lighter on dark, darker on light), so a rule inside a card or menu
 still shows, and stays quieter than `border` (`every_subtle_hairline_shows_on_raised_surfaces`).
 
+The card plane has its own floor. Settings boards, Usage and Git cards, transcript
+tool cards and the composer paint `surface_secondary` on the `background` canvas, and in
+a dark palette that fill frosts at `floating_glass_alpha`, so the step is measured on
+the composite as drawn, not on the palette value: at least 1.05:1 off the page in every
+dark palette, with `surface_secondary` kept below `surface_elevated` so a chip or menu
+laid on a card never recesses (`every_dark_card_reads_off_its_page`). Orbit Darker,
+Carbon and Cobalt keep their raised planes close to the canvas, so their cards sit one
+level under `surface_elevated` and land at about 1.06:1; reaching more would mean
+lifting their whole ramp and muted ink. Light palettes paint the card opaque and part
+it from the page with its hairline, and are not held to this floor.
+
 **The Accent-Is-Not-Status Rule.** The accent may never equal `success`, `warning`,
 `error`, or `info`. If the theme's signature hue is also its success or error color,
 the accent moves to the palette's second hue; a green selection over a green checkmark
@@ -477,8 +488,17 @@ palette. The persisted key `orbit-cobalt` still accepts `orbit-minimal`, `codex`
 the default UI size; setting the UI font size to 13 yields the denser 13px body rhythm
 Linear uses, and every step below follows it.
 - **Body small** (`TextSize::Small`, 400): secondary row text, chips, buttons.
-- **Label** (`TextSize::XSmall`, 500, +0.02em, uppercase): section labels in `text_muted`,
-always paired with a count or meta on the right of the same row.
+- **Label** (`TextSize::XSmall`, 500, uppercase, `text_muted`): the eyebrow that names a
+group — the sidebar list ("PROJECTS 256"), the Settings nav heading and every Settings
+section ("THIS MACHINE"), provider, skill and subagent groups, Git's Stashes and commit
+sections, the queue. Built only by `ui::style::text::section_label`, with its count from
+`section_count` (same size and ink, tabular figures); the recipe applies the uppercase, so
+translations are written in their natural case. A section's one-line description sits
+under its label in `TextSize::Small` muted ink, never louder than the name it explains.
+No tracking: GPUI 0.2.2 has no letter-spacing, and the role does not fake one.
+`group_labels_use_the_shared_recipe` guards the adopted surfaces. A collapsible group
+header with a disclosure and actions (a sidebar project, a diff tree section) is a row,
+not a Label, and a floating menu's sub-header keeps the menu register (`menu_header`).
 - **Number** (500, 20px): one per metric cell, no accent color.
 - **Mono** (`theme.code_px`, 400): tokens, hashes, durations, exact figures.
 
@@ -563,9 +583,10 @@ under one grammar — ordered dither, the same screen the wallpaper's `Dither` e
 
 - **No image configured:** a painted halftone field (`backdrop`) — an 8×8 Bayer screen of
   four dot sizes over a soft density field, densest in a band behind the composer and
-  calmer — never empty — toward the window's edges, so the screen runs edge to edge and
-  its drift is visible to the frame. **The plane is the palette's own `background`, never a
-  wash:** the accent appears only as the dots' ink, at 32/42/52% of its own alpha across
+  calmer toward the window's edges, so the screen runs edge to edge. The field is static
+  by default and drifts while the window is in the foreground with **Full** motion.
+  **The plane is the palette's own `background`, never a wash:** the accent appears
+  only as the dots' ink, at 32/42/52% of its own alpha across
   the ladder, so a full page still reads as the theme's canvas carrying a texture rather
   than an accent-tinted slab. That keeps it a paper texture, never a second content layer,
   and works in all fourteen palettes without a per-palette asset.
@@ -574,9 +595,9 @@ under one grammar — ordered dither, the same screen the wallpaper's `Dither` e
   shape: a coverage
   mask sampled from the shipped `app-icon.png` (never redrawn by hand, so the backdrop
   cannot drift from the icon), glyphs holding a density above the page grain at rest while
-  a soft band of light crosses them every twenty seconds, filling each letter with the
-  largest dot in turn. The mark is denser, not a different colour, and a layer too small to
-  hold it drops it rather than stretching a wordmark into mush.
+  a soft band of light crosses them every twenty seconds while animated, filling each
+  letter with the largest dot in turn. The mark is denser, not a different colour, and a
+  layer too small to hold it drops it rather than stretching a wordmark into mush.
 - **A wallpaper configured:** the processed image (`wallpaper`), with an optional artwork
   effect (`None`, `Dither`, `ASCII`, `Halftone`, or `Scanlines`), an effect intensity, an
   effect pixel size, and a **black** overlay — never a palette tint, which washed a bright
@@ -702,6 +723,12 @@ Every component below has **one owner** in `crates/orbit-pi/src/ui/`
   are divided by 1px hairlines — never a grid of separate floating cards.
 - **Content order:** 11px uppercase label → 20px number → 11.5px secondary line
   (comparison or average). Missing data reads "Unavailable", never a fabricated `0`.
+- **Small named figures** (the menu-bar panel's spend tiles, the Usage Summary strip's
+  tiles) are one owner, `ui::card::stat_tile`: the shared `section_label`, the value in
+  tabular digits at `TextSize::Large`/500, then an optional `XSmall` muted detail, each
+  line ending in "…". It carries no frame; the menu-bar panel boxes it, Usage lays it in
+  its two-column grid. The KPI board's cells (sparkline, bucket scope, active metric)
+  stay their own composition.
 
 ### Cards / Containers
 - **Corner Style:** 8px (`panel::RADIUS`).
@@ -709,6 +736,10 @@ Every component below has **one owner** in `crates/orbit-pi/src/ui/`
 - **Border:** 1px `border`.
 - **Internal Padding:** 12–14px; lists use full-bleed rows with 8px inner padding and a
   hover fill instead.
+- The provider usage cards (the top-bar usage dropdown and the menu-bar panel's
+  Providers tab) take one `DynamicSpacing::Base12` inset on every side, and their inner
+  gaps come from the same spacing scale, so padding and gaps scale together with
+  Spacing density.
 
 ### Inputs / Fields
 - **Style:** 1px hairline, fixed 12px radius on the chat composer
@@ -1338,11 +1369,10 @@ new-task backdrop below.
   spinner and refresh glyph (work is in flight), the streaming pulse (output is
   arriving). Each freezes or stops when the state it reports ends, and each honours
   Reduce Motion.
-- **The one non-state loop:** the new-task backdrop's dither field, whose screen drifts
-  so dots cross their Bayer thresholds a few at a time (~2% of the cells a second), and
-  whose light crosses the monogram on a twenty-second pass. It is the page's texture
-  rather than an event, it is drawn behind everything, it never moves a glyph or a box,
-  and Reduce Motion freezes it on the frame it was showing.
+- **The one non-state loop:** the new-task backdrop's dither field animates in the
+  foreground with **Full** motion. The screen drifts so dots cross their Bayer thresholds
+  a few at a time (~2% of the cells a second), and light crosses the monogram on a
+  twenty-second pass. In **System** and **Reduced**, the field holds a static frame.
 - No other decorative looping animation. No parallax, no overshoot, no bounce; a
   critically damped spring is allowed only where the interaction layer names one.
 - Loading animation must communicate actual work, not elapsed time.
@@ -1463,6 +1493,13 @@ Long transcripts must remain scanable.
 - Provide in-transcript find.
 - Do not repeatedly repaint unaffected content.
 - Keep timestamps and secondary metadata visually subordinate.
+- A message footer reads time, then the `↑in ↓out` metric, then its actions (copy,
+  regenerate, export, rewind or fork), each from the message's own edge. The
+  latest row keeps its actions in view; every earlier row shows only the time and
+  metric at rest, and its actions fade in with the row under the pointer
+  (`motion::follow` on the row's no-fill fade, `footer_actions_on_hover`). Each of
+  those actions also has a keyboard path (⌘⇧C, the palette's rewind, fork and
+  export commands), so none is hover-only.
 
 ### Composer
 
